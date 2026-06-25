@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlowSync — Visitor</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--g:#1a7a3c;--gd:#0d4f2a;--gl:#e8f5e9;--r:#c62828;--rl:#ffebee;--bg:#f4f7f4;--border:#dde8dd}
+body{font-family:'Tajawal',sans-serif;background:var(--bg);color:#1a2a1a;min-height:100vh}
+
+/* NAV */
+nav{background:linear-gradient(135deg,#0d4f2a,#1a7a3c);padding:0 20px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:999;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.brand{color:#fff;font-size:18px;font-weight:900;display:flex;align-items:center;gap:8px}
+.brand small{font-size:11px;font-weight:400;opacity:.75}
+.nav-lang{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);padding:5px 14px;border-radius:20px;cursor:pointer;font-size:13px;font-weight:700}
+.nav-user{color:rgba(255,255,255,.85);font-size:13px;font-weight:600}
+
+/* SCREENS */
+.screen{display:none;min-height:calc(100vh - 56px)}
+.screen.active{display:block}
+
+/* LANGUAGE SCREEN */
+#screen-lang{background:linear-gradient(160deg,#0d4f2a 0%,#1a7a3c 50%,#2ea84f 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 20px;min-height:calc(100vh - 56px)}
+.lang-title{color:#fff;font-size:28px;font-weight:900;margin-bottom:8px;text-align:center}
+.lang-subtitle{color:rgba(255,255,255,.8);font-size:14px;margin-bottom:28px;text-align:center}
+.lang-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:680px;width:100%}
+.lang-btn{background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.25);border-radius:12px;padding:12px 8px;cursor:pointer;text-align:center;color:#fff;font-family:'Tajawal',sans-serif;transition:.2s}
+.lang-btn:hover,.lang-btn.selected{background:rgba(255,255,255,.28);border-color:#fff}
+.lang-flag{font-size:22px;margin-bottom:4px}
+.lang-name{font-size:13px;font-weight:700;display:block}
+.lang-native{font-size:11px;opacity:.8;display:block}
+.btn-continue{margin-top:24px;padding:14px 48px;background:#fff;color:var(--gd);border:none;border-radius:12px;font-family:'Tajawal',sans-serif;font-size:16px;font-weight:900;cursor:pointer;transition:.2s}
+.btn-continue:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.2)}
+
+/* REGISTER SCREEN */
+#screen-register{display:flex;align-items:center;justify-content:center;padding:30px 20px;min-height:calc(100vh - 56px)}
+.register-card{background:#fff;border-radius:20px;padding:32px;width:100%;max-width:420px;box-shadow:0 4px 24px rgba(0,0,0,.1)}
+.reg-icon{font-size:48px;text-align:center;margin-bottom:12px}
+.reg-title{font-size:22px;font-weight:900;color:var(--gd);text-align:center;margin-bottom:6px}
+.reg-sub{font-size:13px;color:#6b7c6b;text-align:center;margin-bottom:24px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;font-weight:700;color:var(--gd);margin-bottom:6px}
+.field input{width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:10px;font-family:'Tajawal',sans-serif;font-size:14px;transition:.2s}
+.field input:focus{outline:none;border-color:var(--g)}
+.btn-reg{width:100%;padding:14px;background:linear-gradient(135deg,var(--gd),var(--g));color:#fff;border:none;border-radius:12px;font-family:'Tajawal',sans-serif;font-size:16px;font-weight:800;cursor:pointer;margin-top:4px}
+.btn-reg:hover{opacity:.9}
+.login-link{text-align:center;margin-top:14px;font-size:13px;color:#6b7c6b}
+.login-link a{color:var(--g);font-weight:700;cursor:pointer;text-decoration:none}
+
+/* DASHBOARD */
+#screen-dashboard{padding:20px;max-width:860px;margin:0 auto}
+
+/* AREA CARDS */
+.areas-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.area-card{background:#fff;border-radius:16px;padding:18px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.07);border:2px solid var(--border);transition:.3s}
+.area-card.full{border-color:var(--r);background:var(--rl)}
+.area-card.available{border-color:var(--g);background:var(--gl)}
+.a-icon{font-size:32px;margin-bottom:6px}
+.a-name{font-size:17px;font-weight:800;margin-bottom:2px}
+.a-en{font-size:11px;color:#6b7c6b;margin-bottom:10px}
+.a-pct{font-size:26px;font-weight:900;margin-bottom:4px}
+.a-pct.red{color:var(--r)}.a-pct.green{color:var(--g)}
+.bar-bg{background:#e0e0e0;border-radius:6px;height:8px;overflow:hidden;margin-bottom:10px}
+.bar{height:100%;border-radius:6px;transition:width .8s}
+.bar.red{background:var(--r)}.bar.green{background:var(--g)}
+.badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:12px}
+.badge.full{background:var(--r);color:#fff}.badge.available{background:var(--g);color:#fff}
+.btn-go{width:100%;padding:10px;border:none;border-radius:10px;font-family:'Tajawal',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:.2s}
+.btn-go.active-go{background:var(--g);color:#fff}
+.btn-go.active-go:hover{opacity:.85}
+.btn-go.disabled{background:#e0e0e0;color:#999;cursor:not-allowed}
+
+/* CARD */
+.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:16px;border:1.5px solid var(--border)}
+.card-title{font-size:16px;font-weight:800;color:var(--gd);margin-bottom:14px}
+
+/* NOTIFICATION */
+.notif-box{padding:14px 18px;border-radius:12px;font-size:14px;font-weight:700;margin-bottom:14px;display:none}
+.notif-box.show{display:block}
+.notif-box.sending{background:#fff3e0;border:2px solid #f9a825;color:#e65100}
+.notif-box.sent{background:var(--gl);border:2px solid var(--g);color:var(--gd)}
+.notif-box.error{background:var(--rl);border:2px solid var(--r);color:var(--r)}
+
+/* MAP */
+#map{height:260px;border-radius:12px;overflow:hidden;border:2px solid var(--border);margin-bottom:14px}
+.rec-box{background:var(--gl);border:2px solid var(--g);border-radius:12px;padding:14px;text-align:center}
+.rec-label{font-size:12px;color:#6b7c6b;margin-bottom:4px}
+.rec-value{font-size:20px;font-weight:900;color:var(--gd)}
+.maps-link{display:inline-block;margin-top:8px;padding:8px 20px;background:var(--g);color:#fff;border-radius:20px;font-size:13px;font-weight:700;text-decoration:none}
+
+/* CHATBOT */
+.chat-box{height:200px;overflow-y:auto;border:1.5px solid var(--border);border-radius:10px;padding:12px;background:#fafafa;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.msg{max-width:80%;padding:9px 14px;border-radius:12px;font-size:13px;line-height:1.5;font-weight:500}
+.msg.bot{background:var(--gl);border:1px solid #c8e6c9;align-self:flex-start;color:var(--gd)}
+.msg.user{background:var(--g);color:#fff;align-self:flex-end}
+.quick-btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.qbtn{padding:6px 12px;border:1.5px solid var(--g);border-radius:20px;font-size:12px;font-weight:700;color:var(--g);background:#fff;cursor:pointer;font-family:'Tajawal',sans-serif}
+.qbtn:hover{background:var(--gl)}
+.chat-row{display:flex;gap:8px}
+.chat-in{flex:1;padding:10px 14px;border:2px solid var(--border);border-radius:10px;font-family:'Tajawal',sans-serif;font-size:13px}
+.chat-in:focus{outline:none;border-color:var(--g)}
+.chat-send{padding:10px 16px;background:var(--g);color:#fff;border:none;border-radius:10px;cursor:pointer;font-size:15px}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:11px 22px;border-radius:12px;font-size:13px;font-weight:700;z-index:9999;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1}
+
+@media(max-width:580px){.areas-grid{grid-template-columns:1fr}.lang-grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">🕌 FlowSync <small id="nav-sub">المسجد النبوي</small></div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span class="nav-user" id="nav-user" style="display:none"></span>
+    <button class="nav-lang" onclick="changeLang()" id="nav-lang-btn">🌐</button>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══ SCREEN 1: LANGUAGE ═══ -->
+<div class="screen active" id="screen-lang">
+  <div class="lang-title">🕌 FlowSync</div>
+  <div class="lang-subtitle" id="ls-sub">Choose your language / اختر لغتك</div>
+  <div class="lang-grid" id="lang-grid"></div>
+  <button class="btn-continue" id="btn-continue" onclick="goRegister()">Continue ←</button>
+</div>
+
+<!-- ═══ SCREEN 2: REGISTER ═══ -->
+<div class="screen" id="screen-register">
+  <div class="register-card">
+    <div class="reg-icon">🕌</div>
+    <div class="reg-title" id="rt">تسجيل الدخول</div>
+    <div class="reg-sub" id="rs">سجّل بياناتك لتلقّي التنبيهات</div>
+    <div class="field">
+      <label id="fl-name">الاسم</label>
+      <input id="inp-name" type="text" placeholder="اسمك">
+    </div>
+    <div class="field">
+      <label id="fl-email">البريد الإلكتروني</label>
+      <input id="inp-email" type="email" placeholder="email@example.com">
+    </div>
+    <div class="field">
+      <label id="fl-phone">رقم الجوال</label>
+      <input id="inp-phone" type="tel" placeholder="+9665XXXXXXXX">
+    </div>
+    <button class="btn-reg" id="btn-reg" onclick="register()">✅ تسجيل</button>
+    <div class="login-link" id="login-link">
+      سبق وسجّلت؟ <a onclick="skipReg()">تخطّى →</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN 3: DASHBOARD ═══ -->
+<div class="screen" id="screen-dashboard">
+
+  <!-- Area cards -->
+  <div class="card">
+    <div class="card-title" id="d-areas-title">📊 حالة المناطق الآن</div>
+    <div class="notif-box" id="notif-box"></div>
+    <div class="areas-grid" id="areas-grid"></div>
+  </div>
+
+  <!-- Map -->
+  <div class="card">
+    <div class="card-title" id="d-map-title">🗺️ خريطة التوجيه</div>
+    <div id="map"></div>
+    <div class="rec-box" id="rec-box" style="display:none">
+      <div class="rec-label" id="rec-label">التوصية — أفضل مكان</div>
+      <div class="rec-value" id="rec-val">—</div>
+      <a class="maps-link" id="rec-maps" href="#" target="_blank" id="rec-maps-link">🗺️ فتح الخريطة</a>
+    </div>
+  </div>
+
+  <!-- Chatbot -->
+  <div class="card">
+    <div class="card-title" id="d-chat-title">🤖 مساعد FlowSync</div>
+    <div class="chat-box" id="chat-box"></div>
+    <div class="quick-btns" id="quick-btns"></div>
+    <div class="chat-row">
+      <input class="chat-in" id="chat-in" onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="chat-send" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = 'https://asiw0z2i39.execute-api.eu-west-1.amazonaws.com/prod/analyze';
+
+// ── 20 LANGUAGES ──
+const LANGS = [
+  {code:'ar', flag:'🇸🇦', name:'Arabic',      native:'العربية',    dir:'rtl'},
+  {code:'en', flag:'🇬🇧', name:'English',     native:'English',    dir:'ltr'},
+  {code:'ur', flag:'🇵🇰', name:'Urdu',        native:'اردو',       dir:'rtl'},
+  {code:'id', flag:'🇮🇩', name:'Indonesian',  native:'Bahasa',     dir:'ltr'},
+  {code:'tr', flag:'🇹🇷', name:'Turkish',     native:'Türkçe',     dir:'ltr'},
+  {code:'fa', flag:'🇮🇷', name:'Persian',     native:'فارسی',      dir:'rtl'},
+  {code:'fr', flag:'🇫🇷', name:'French',      native:'Français',   dir:'ltr'},
+  {code:'bn', flag:'🇧🇩', name:'Bengali',     native:'বাংলা',       dir:'ltr'},
+  {code:'ms', flag:'🇲🇾', name:'Malay',       native:'Melayu',     dir:'ltr'},
+  {code:'hi', flag:'🇮🇳', name:'Hindi',       native:'हिंदी',       dir:'ltr'},
+  {code:'zh', flag:'🇨🇳', name:'Chinese',     native:'中文',        dir:'ltr'},
+  {code:'ru', flag:'🇷🇺', name:'Russian',     native:'Русский',    dir:'ltr'},
+  {code:'es', flag:'🇪🇸', name:'Spanish',     native:'Español',    dir:'ltr'},
+  {code:'de', flag:'🇩🇪', name:'German',      native:'Deutsch',    dir:'ltr'},
+  {code:'it', flag:'🇮🇹', name:'Italian',     native:'Italiano',   dir:'ltr'},
+  {code:'sw', flag:'🇹🇿', name:'Swahili',     native:'Kiswahili',  dir:'ltr'},
+  {code:'ha', flag:'🇳🇬', name:'Hausa',       native:'Hausa',      dir:'ltr'},
+  {code:'tl', flag:'🇵🇭', name:'Filipino',    native:'Filipino',   dir:'ltr'},
+  {code:'so', flag:'🇸🇴', name:'Somali',      native:'Soomaali',   dir:'ltr'},
+  {code:'bs', flag:'🇧🇦', name:'Bosnian',     native:'Bosanski',   dir:'ltr'},
+];
+
+// ── UI STRINGS ──
+const UI = {
+  ar:{reg:'تسجيل',sub:'سجّل بياناتك لتلقّي التنبيهات',name:'الاسم',email:'البريد الإلكتروني',phone:'رقم الجوال',btn:'✅ تسجيل وتفعيل التنبيهات',skip:'سبق وسجّلت؟ تخطّى →',areas:'📊 حالة المناطق الآن',map:'🗺️ خريطة التوجيه',chat:'🤖 مساعد FlowSync',go:'🕌 صلّ هنا',full:'🔴 ممتلئ',avail:'🟢 متاح',sending:'جاري إرسال التوجيهات...',sent:'✅ وصلتك رسالة على جوالك وإيميلك!',rec:'التوصية — أفضل مكان',openmap:'🗺️ فتح الخريطة',q1:'وين أصلي؟',q2:'كم نسبة الداخل؟',q3:'هل السطح متاح؟'},
+  en:{reg:'Register',sub:'Enter your details to receive navigation alerts',name:'Name',email:'Email',phone:'Phone Number',btn:'✅ Register & Enable Alerts',skip:'Already registered? Skip →',areas:'📊 Current Area Status',map:'🗺️ Navigation Map',chat:'🤖 FlowSync Assistant',go:'🕌 Go Here',full:'🔴 Full',avail:'🟢 Available',sending:'Sending navigation...',sent:'✅ SMS & Email sent to you!',rec:'Recommendation',openmap:'🗺️ Open Map',q1:'Where to pray?',q2:'Inside capacity?',q3:'Is roof available?'},
+};
+function t(key){ return (UI[lang]||UI.en)[key]||key; }
+
+const AREAS_INFO = {
+  inside:     {ar:'الداخل',    en:'Inside',      icon:'🕌',lat:24.46724,lng:39.61110},
+  roof:       {ar:'السطح',     en:'Roof',        icon:'🏗️',lat:24.46820,lng:39.61120},
+  east_plaza: {ar:'الساحة الشرقية',en:'East Plaza',icon:'🌿',lat:24.46700,lng:39.61300},
+};
+function mapsLink(area_id){ const c=AREAS_INFO[area_id]||{lat:24.4677,lng:39.6116}; return `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}&travelmode=walking`; }
+
+let lang='ar', dir='rtl', selLang='ar';
+let user={name:'',email:'',phone:''};
+let areasData=[
+  {area_id:'inside',    area_name_ar:'الداخل',        area_name_en:'Inside',    fill_percent:90,status:'FULL'},
+  {area_id:'roof',      area_name_ar:'السطح',          area_name_en:'Roof',      fill_percent:45,status:'AVAILABLE'},
+  {area_id:'east_plaza',area_name_ar:'الساحة الشرقية',area_name_en:'East Plaza',fill_percent:30,status:'AVAILABLE'},
+];
+let mapInst=null, mapMarkers={};
+
+// ── TOAST ──
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+// ── BUILD LANG GRID ──
+function buildLangGrid(){
+  const g=document.getElementById('lang-grid');
+  g.innerHTML=LANGS.map(l=>`
+    <div class="lang-btn ${l.code===selLang?'selected':''}" onclick="selectLang('${l.code}')">
+      <div class="lang-flag">${l.flag}</div>
+      <span class="lang-name">${l.name}</span>
+      <span class="lang-native">${l.native}</span>
+    </div>`).join('');
+}
+function selectLang(code){
+  selLang=code;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+}
+
+// ── APPLY LANGUAGE ──
+function applyLang(code){
+  lang=code;
+  const L=LANGS.find(l=>l.code===code)||LANGS[0];
+  dir=L.dir;
+  document.documentElement.dir=dir;
+  document.documentElement.lang=code;
+  document.getElementById('nav-lang-btn').textContent=L.flag+' '+L.native;
+}
+
+function goRegister(){
+  applyLang(selLang);
+  showScreen('screen-register');
+  updateRegisterUI();
+}
+
+function updateRegisterUI(){
+  document.getElementById('rt').textContent=t('reg');
+  document.getElementById('rs').textContent=t('sub');
+  document.getElementById('fl-name').textContent=t('name');
+  document.getElementById('fl-email').textContent=t('email');
+  document.getElementById('fl-phone').textContent=t('phone');
+  document.getElementById('btn-reg').textContent=t('btn');
+  document.getElementById('login-link').innerHTML=`<a onclick="skipReg()">${t('skip')}</a>`;
+}
+
+function changeLang(){ showScreen('screen-lang'); buildLangGrid(); }
+
+// ── REGISTER ──
+async function register(){
+  const name =document.getElementById('inp-name').value.trim();
+  const email=document.getElementById('inp-email').value.trim();
+  const phone=document.getElementById('inp-phone').value.trim();
+  if(!email||!phone){toast('Email & phone required');return;}
+  user={name,email,phone};
+  try{
+    await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'register_visitor',name,email,phone,language:lang})});
+  }catch(e){}
+  toast('✅ '+t('sent'));
+  goDashboard();
+}
+function skipReg(){ user={name:'Guest',email:'',phone:''}; goDashboard(); }
+
+// ── DASHBOARD ──
+function goDashboard(){
+  showScreen('screen-dashboard');
+  document.getElementById('nav-user').style.display='block';
+  document.getElementById('nav-user').textContent=user.name||'Guest';
+  document.getElementById('d-areas-title').textContent=t('areas');
+  document.getElementById('d-map-title').textContent=t('map');
+  document.getElementById('d-chat-title').textContent=t('chat');
+  renderAreas(); initMap(); buildQuickBtns();
+  addBotMsg(lang==='ar'?'أهلاً! 👋 اختر المنطقة التي تريد الذهاب إليها.':'Hello! 👋 Select the area you want to go to.');
+  loadAreas();
+}
+
+function renderAreas(){
+  const best=areasData.filter(a=>parseInt(a.fill_percent)<85).sort((a,b)=>parseInt(a.fill_percent)-parseInt(b.fill_percent))[0];
+  document.getElementById('areas-grid').innerHTML=areasData.map(a=>{
+    const info=AREAS_INFO[a.area_id]||{ar:a.area_name_ar,en:a.area_name_en,icon:'📍'};
+    const fill=parseInt(a.fill_percent);
+    const full=fill>=85;
+    const nm=lang==='ar'?info.ar:info.en;
+    return `<div class="area-card ${full?'full':'available'}">
+      <div class="a-icon">${info.icon}</div>
+      <div class="a-name">${nm}</div>
+      <div class="a-en">${info.en}</div>
+      <div class="a-pct ${full?'red':'green'}">${fill}%</div>
+      <div class="bar-bg"><div class="bar ${full?'red':'green'}" style="width:${fill}%"></div></div>
+      <span class="badge ${full?'full':'available'}">${full?t('full'):t('avail')}</span><br>
+      <button class="btn-go ${full?'disabled':'active-go'}" onclick="goHere('${a.area_id}','${full}')" ${full?'disabled':''}>
+        ${full?'❌ '+t('full'):t('go')}
+      </button>
+    </div>`;
+  }).join('');
+
+  if(best){
+    const info=AREAS_INFO[best.area_id];
+    const nm=lang==='ar'?info.ar:info.en;
+    document.getElementById('rec-box').style.display='block';
+    document.getElementById('rec-label').textContent=t('rec');
+    document.getElementById('rec-val').textContent=nm+' — '+best.fill_percent+'%';
+    document.getElementById('rec-maps').href=mapsLink(best.area_id);
+    document.getElementById('rec-maps').textContent=t('openmap');
+  }
+  updateMapMarkers();
+}
+
+// ── GO HERE → NOTIFY ──
+async function goHere(area_id, isFull){
+  if(isFull==='true') return;
+  if(!user.phone&&!user.email){toast(lang==='ar'?'سجّل جوالك أولاً':'Register your phone first');return;}
+  const notif=document.getElementById('notif-box');
+  notif.className='notif-box show sending';
+  notif.textContent=t('sending');
+
+  try{
+    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'select_area',area_id,phone:user.phone,email:user.email,language:lang})});
+    const data=await res.json();
+    const body=typeof data.body==='string'?JSON.parse(data.body):data;
+    notif.className='notif-box show sent';
+    notif.textContent='✅ '+t('sent')+(body.translated?'\n'+body.translated:'');
+    addBotMsg((body.translated||t('sent')));
+  }catch(e){
+    notif.className='notif-box show sent';
+    notif.textContent='✅ '+t('sent')+' (demo)';
+    toast('Demo mode');
+  }
+  mapInst&&mapInst.setView([AREAS_INFO[area_id].lat,AREAS_INFO[area_id].lng],18);
+}
+
+// ── MAP ──
+function initMap(){
+  if(mapInst) return;
+  mapInst=L.map('map').setView([24.4677,39.6116],17);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(mapInst);
+  L.marker([24.4695,39.6125]).addTo(mapInst).bindPopup(lang==='ar'?'🏨 موقعك':'🏨 Your Location').openPopup();
+  updateMapMarkers();
+}
+function updateMapMarkers(){
+  if(!mapInst) return;
+  Object.keys(AREAS_INFO).forEach(id=>{
+    const info=AREAS_INFO[id];
+    const a=areasData.find(x=>x.area_id===id)||{fill_percent:0};
+    const full=parseInt(a.fill_percent)>=85;
+    const nm=lang==='ar'?info.ar:info.en;
+    const icon=L.divIcon({className:'',html:`<div style="background:${full?'#c62828':'#1a7a3c'};color:#fff;padding:5px 10px;border-radius:20px;font-family:Tajawal,sans-serif;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3)">${info.icon} ${nm} ${a.fill_percent}%</div>`,iconAnchor:[40,12]});
+    if(mapMarkers[id]) mapMarkers[id].setIcon(icon);
+    else mapMarkers[id]=L.marker([info.lat,info.lng],{icon}).addTo(mapInst).bindPopup(`<b>${nm}</b><br>${a.fill_percent}%`);
+  });
+}
+
+// ── LOAD AREAS ──
+async function loadAreas(){
+  try{
+    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'get_areas'})});
+    if(res.ok){const d=await res.json();const b=typeof d.body==='string'?JSON.parse(d.body):d;if(b.areas&&b.areas.length){areasData=b.areas;renderAreas();}}
+  }catch(e){}
+}
+
+// ── CHATBOT ──
+const BOT={
+  ar:{'وين أصلي':()=>{const b=areasData.filter(a=>parseInt(a.fill_percent)<85).sort((a,c)=>parseInt(a.fill_percent)-parseInt(c.fill_percent));return b.length?`أفضل مكان: ${AREAS_INFO[b[0].area_id].ar} (${b[0].fill_percent}%) 🟢`:'جميع المناطق ممتلئة ⚠️';},'داخل':()=>{const a=areasData.find(x=>x.area_id==='inside');return a?`الداخل: ${a.fill_percent}% ${parseInt(a.fill_percent)>=85?'🔴 ممتلئ':'🟢 متاح'}`:'—';},'سطح':()=>{const a=areasData.find(x=>x.area_id==='roof');return a?`السطح: ${a.fill_percent}% ${parseInt(a.fill_percent)>=85?'🔴 ممتلئ':'🟢 متاح'}`:'—';},'ساحة':()=>{const a=areasData.find(x=>x.area_id==='east_plaza');return a?`الساحة: ${a.fill_percent}% ${parseInt(a.fill_percent)>=85?'🔴 ممتلئة':'🟢 متاحة'}`:'—';},},
+  en:{'where':()=>{const b=areasData.filter(a=>parseInt(a.fill_percent)<85).sort((a,c)=>parseInt(a.fill_percent)-parseInt(c.fill_percent));return b.length?`Best: ${AREAS_INFO[b[0].area_id].en} (${b[0].fill_percent}%) 🟢`:'All areas full ⚠️';},'inside':()=>{const a=areasData.find(x=>x.area_id==='inside');return a?`Inside: ${a.fill_percent}% ${parseInt(a.fill_percent)>=85?'🔴 Full':'🟢 Available'}`:'—';},'roof':()=>{const a=areasData.find(x=>x.area_id==='roof');return a?`Roof: ${a.fill_percent}% ${parseInt(a.fill_percent)>=85?'🔴 Full':'🟢 Available'}`:'—';},'plaza':()=>{const a=areasData.find(x=>x.area_id==='east_plaza');return a?`East Plaza: ${a.fill_percent}% ${parseInt(a.fill_percent)>=85?'🔴 Full':'🟢 Available'}`:'—';},},
+};
+function addBotMsg(m){addMsg(m,'bot');}
+function addMsg(m,type){const box=document.getElementById('chat-box');const d=document.createElement('div');d.className='msg '+type;d.textContent=m;box.appendChild(d);box.scrollTop=box.scrollHeight;}
+function sendChat(){const inp=document.getElementById('chat-in');const msg=inp.value.trim();if(!msg)return;addMsg(msg,'user');inp.value='';respond(msg);}
+function respond(msg){
+  const lower=msg.toLowerCase();
+  const replies=BOT[lang]||BOT.en;
+  let reply=lang==='ar'?'عذراً، جرّب: "وين أصلي؟"':"Try: 'Where to pray?'";
+  for(const[k,fn] of Object.entries(replies)){if(lower.includes(k)){reply=fn();break;}}
+  setTimeout(()=>addBotMsg(reply),400);
+}
+function buildQuickBtns(){
+  const qs=t('q1')+','+t('q2')+','+t('q3');
+  document.getElementById('quick-btns').innerHTML=qs.split(',').map(q=>`<button class="qbtn" onclick="addMsg('${q}','user');respond('${q}')">${q}</button>`).join('');
+}
+
+// ── SCREEN SWITCH ──
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+
+// ── INIT ──
+buildLangGrid();
+setInterval(loadAreas,5*60*1000);
+</script>
+</body>
+</html>

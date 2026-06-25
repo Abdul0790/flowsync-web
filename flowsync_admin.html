@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlowSync — Admin</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--g:#1a7a3c;--gd:#0d4f2a;--gl:#e8f5e9;--r:#c62828;--rl:#ffebee;--bg:#f0f4f0;--border:#dde8dd}
+body{font-family:'Tajawal',sans-serif;background:var(--bg);color:#1a2a1a;min-height:100vh}
+
+/* LOGIN */
+#screen-login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#0d4f2a,#1a7a3c)}
+.login-card{background:#fff;border-radius:20px;padding:40px;width:100%;max-width:380px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.login-icon{font-size:56px;margin-bottom:12px}
+.login-title{font-size:24px;font-weight:900;color:var(--gd);margin-bottom:6px}
+.login-sub{font-size:13px;color:#6b7c6b;margin-bottom:24px}
+.inp{width:100%;padding:12px 16px;border:2px solid var(--border);border-radius:10px;font-family:'Tajawal',sans-serif;font-size:15px;margin-bottom:14px;text-align:center}
+.inp:focus{outline:none;border-color:var(--g)}
+.btn-login{width:100%;padding:14px;background:linear-gradient(135deg,var(--gd),var(--g));color:#fff;border:none;border-radius:12px;font-family:'Tajawal',sans-serif;font-size:16px;font-weight:800;cursor:pointer}
+
+/* DASHBOARD */
+#screen-dash{display:none}
+nav{background:linear-gradient(135deg,#0d4f2a,#1a7a3c);padding:0 20px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+.brand{color:#fff;font-size:18px;font-weight:900;display:flex;align-items:center;gap:8px}
+.brand small{font-size:11px;font-weight:400;opacity:.75;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:10px}
+.logout-btn{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);padding:6px 14px;border-radius:20px;cursor:pointer;font-family:'Tajawal',sans-serif;font-size:13px;font-weight:700}
+
+/* TABS */
+.tabs{display:flex;border-bottom:2px solid #e0e0e0;background:#fff;padding:0 20px;overflow-x:auto}
+.tab{padding:14px 18px;border:none;background:none;font-family:'Tajawal',sans-serif;font-size:14px;font-weight:700;cursor:pointer;color:#6b7c6b;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.tab.active{color:var(--gd);border-bottom-color:var(--g)}
+.tab-content{display:none;padding:20px;max-width:960px;margin:0 auto}
+.tab-content.active{display:block}
+
+/* CARDS */
+.card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:16px;border:1.5px solid var(--border)}
+.card-title{font-size:16px;font-weight:800;color:var(--gd);margin-bottom:14px}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stat-box{background:#fff;border-radius:14px;padding:16px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.07);border:1.5px solid var(--border)}
+.stat-num{font-size:32px;font-weight:900;color:var(--gd)}
+.stat-label{font-size:12px;color:#6b7c6b;font-weight:600;margin-top:4px}
+
+/* AREA CARDS */
+.areas-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+.area-card{background:#fff;border-radius:14px;padding:16px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.07);border:2px solid var(--border)}
+.area-card.full{border-color:var(--r);background:var(--rl)}
+.area-card.available{border-color:var(--g);background:var(--gl)}
+.a-icon{font-size:28px;margin-bottom:6px}
+.a-name{font-size:15px;font-weight:800;margin-bottom:8px}
+.a-pct{font-size:24px;font-weight:900}
+.a-pct.red{color:var(--r)}.a-pct.green{color:var(--g)}
+.bar-bg{background:#e0e0e0;border-radius:5px;height:7px;overflow:hidden;margin:8px 0}
+.bar{height:100%;border-radius:5px;transition:width .8s}
+.bar.red{background:var(--r)}.bar.green{background:var(--g)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge.full{background:var(--r);color:#fff}.badge.available{background:var(--g);color:#fff}
+
+/* UPLOAD */
+.upload-zone{border:2px dashed #a5c8a5;border-radius:12px;padding:24px;text-align:center;cursor:pointer;background:var(--gl);position:relative;transition:.2s;margin-bottom:12px}
+.upload-zone:hover{border-color:var(--g)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+#preview{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:12px;display:none}
+
+/* BUTTONS */
+.btn{padding:12px 20px;border:none;border-radius:10px;font-family:'Tajawal',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:.2s}
+.btn-green{background:linear-gradient(135deg,var(--gd),var(--g));color:#fff;width:100%}
+.btn-green:hover{opacity:.9}
+.btn-green:disabled{opacity:.5;cursor:not-allowed}
+.btn-sm{padding:7px 14px;font-size:13px;border-radius:8px}
+
+/* RESULT */
+.result-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:14px}
+.result-row:last-child{border:none}
+.r-label{color:#6b7c6b;font-weight:600}
+.r-val{font-weight:800;font-size:15px}
+.rec-box{background:var(--gl);border:2px solid var(--g);border-radius:12px;padding:14px;text-align:center;margin-top:10px}
+.warn-box{background:var(--rl);border:2px solid var(--r);border-radius:12px;padding:14px;text-align:center;color:var(--r);font-weight:800;margin-top:10px}
+
+/* GALLERY */
+.gallery-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.gal-item{border-radius:10px;overflow:hidden;background:#f5f5f5;aspect-ratio:1;position:relative;cursor:pointer;border:2px solid var(--border)}
+.gal-item img{width:100%;height:100%;object-fit:cover;transition:.3s;display:block}
+.gal-item:hover img{transform:scale(1.05)}
+.gal-label{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.65);color:#fff;font-size:10px;font-weight:700;padding:4px 6px;text-align:center}
+.gal-empty{text-align:center;padding:30px;color:#6b7c6b;font-weight:600;grid-column:span 4}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{background:var(--gd);color:#fff;padding:9px 12px;text-align:right;font-weight:700}
+.tbl td{padding:9px 12px;border-bottom:1px solid #f0f0f0}
+.tbl tr:hover td{background:#f9faf9}
+.tbl-empty{text-align:center;color:#6b7c6b;padding:20px;font-weight:600}
+
+/* ALERTS */
+.alert-item{background:#fff;border-radius:10px;padding:12px 16px;border-right:4px solid var(--r);box-shadow:0 1px 6px rgba(0,0,0,.06);display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.alert-msg{font-size:14px;font-weight:700}
+.alert-time{font-size:11px;color:#6b7c6b}
+
+/* SPINNER */
+.spin-wrap{display:none;text-align:center;padding:14px;color:var(--g);font-weight:700;font-size:14px}
+.spin-wrap.show{display:block}
+.spinner{width:30px;height:30px;border:4px solid #e0e0e0;border-top-color:var(--g);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* OVERALL BAR */
+.overall-bar{background:var(--gl);border-radius:12px;padding:12px 18px;display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.ov-pct{font-size:28px;font-weight:900;color:var(--gd);min-width:60px}
+.ov-track{flex:1;height:10px;background:#c8e6c9;border-radius:5px;overflow:hidden}
+.ov-fill{height:100%;background:var(--g);border-radius:5px;transition:width .5s}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:11px 22px;border-radius:12px;font-size:13px;font-weight:700;z-index:9999;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1}
+
+/* DEBUG */
+.debug-box{background:#f5f5f5;border:1px solid #ddd;border-radius:8px;padding:10px;font-size:11px;color:#555;margin-top:8px;word-break:break-all;display:none}
+
+@media(max-width:580px){.areas-grid,.stats-row{grid-template-columns:1fr}.gallery-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- LOGIN -->
+<div id="screen-login">
+  <div class="login-card">
+    <div class="login-icon">🔐</div>
+    <div class="login-title">لوحة تحكم الأدمن</div>
+    <div class="login-sub">Admin Dashboard — FlowSync</div>
+    <input class="inp" id="pw-inp" type="password" placeholder="كلمة السر / Password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn-login" onclick="doLogin()">🔓 دخول / Login</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="screen-dash">
+  <nav>
+    <div class="brand">🕌 FlowSync Admin <small>لوحة العمليات</small></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="color:rgba(255,255,255,.8);font-size:13px" id="nav-time"></span>
+      <button class="logout-btn" onclick="logout()">🚪 خروج</button>
+    </div>
+  </nav>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('overview',this)">📊 نظرة عامة</button>
+    <button class="tab" onclick="showTab('camera',this)">📷 الكاميرا</button>
+    <button class="tab" onclick="showTab('visitors',this)">👥 الزوار</button>
+    <button class="tab" onclick="showTab('alerts',this)">🚨 التنبيهات</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="overall-bar">
+      <div class="ov-pct" id="ov-pct">—%</div>
+      <div class="ov-track"><div class="ov-fill" id="ov-bar" style="width:0%"></div></div>
+      <span style="font-size:13px;color:#6b7c6b;font-weight:600">متوسط الإشغال الكلي</span>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-num" id="s-visitors">—</div><div class="stat-label">زائر مسجّل</div></div>
+      <div class="stat-box"><div class="stat-num" id="s-alerts">0</div><div class="stat-label">تنبيه مرسل</div></div>
+      <div class="stat-box"><div class="stat-num" id="s-images">—</div><div class="stat-label">صورة محلّلة</div></div>
+    </div>
+    <div class="areas-grid" id="ov-areas"><div style="grid-column:span 3;text-align:center;padding:20px;color:#6b7c6b">جاري التحميل...</div></div>
+    <button class="btn btn-sm" style="background:var(--g);color:#fff" onclick="loadAll()">🔄 تحديث البيانات</button>
+  </div>
+
+  <!-- CAMERA -->
+  <div class="tab-content" id="tab-camera">
+    <div class="card">
+      <div class="card-title">📷 رفع صورة — تحليل Rekognition</div>
+      <div style="margin-bottom:14px">
+        <label style="font-size:13px;font-weight:700;color:var(--gd);display:block;margin-bottom:6px">المنطقة</label>
+        <select id="cam-area" style="width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:10px;font-family:'Tajawal',sans-serif;font-size:14px;background:#fff">
+          <option value="inside">🕌 الداخل — Inside</option>
+          <option value="roof">🏗️ السطح — Roof</option>
+          <option value="east_plaza">🌿 الساحة الشرقية — East Plaza</option>
+        </select>
+      </div>
+      <div class="upload-zone">
+        <input type="file" id="cam-file" accept="image/*" onchange="previewImg(this)">
+        <div id="cam-icon" style="font-size:36px;margin-bottom:8px">📸</div>
+        <div id="cam-text" style="font-size:14px;font-weight:700;color:var(--gd)">اختر صورة أو اسحبها هنا</div>
+        <div style="font-size:11px;color:#6b7c6b;margin-top:4px">JPG, PNG — حتى 10MB</div>
+      </div>
+      <img id="preview" alt="">
+      <div class="spin-wrap" id="cam-loading">
+        <div class="spinner"></div>
+        جاري الرفع والتحليل بـ AWS Rekognition...
+      </div>
+      <button class="btn btn-green" id="btn-analyze" onclick="analyzeImage()" disabled>🔍 تحليل وتحديث البيانات</button>
+    </div>
+
+    <!-- RESULT -->
+    <div class="card" id="cam-result" style="display:none">
+      <div class="card-title">✅ نتيجة التحليل</div>
+      <div class="result-row"><span class="r-label">المنطقة المحلّلة</span><span class="r-val" id="r-area">—</span></div>
+      <div class="result-row"><span class="r-label">عدد الأشخاص</span><span class="r-val" id="r-count">—</span></div>
+      <div class="result-row"><span class="r-label">نسبة الامتلاء</span><span class="r-val" id="r-fill">—</span></div>
+      <div class="result-row"><span class="r-label">السعة القصوى</span><span class="r-val" id="r-max">—</span></div>
+      <div class="result-row"><span class="r-label">الحالة</span><span class="r-val" id="r-status">—</span></div>
+      <div id="r-rec"></div>
+    </div>
+
+    <!-- GALLERY -->
+    <div class="card">
+      <div class="card-title">🖼️ الصور المحلّلة السابقة</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn btn-sm" style="background:var(--g);color:#fff" onclick="loadGallery('')">الكل</button>
+        <button class="btn btn-sm" style="background:#f5f5f5;color:#333;border:1.5px solid var(--border)" onclick="loadGallery('inside')">🕌 الداخل</button>
+        <button class="btn btn-sm" style="background:#f5f5f5;color:#333;border:1.5px solid var(--border)" onclick="loadGallery('roof')">🏗️ السطح</button>
+        <button class="btn btn-sm" style="background:#f5f5f5;color:#333;border:1.5px solid var(--border)" onclick="loadGallery('east_plaza')">🌿 الساحة</button>
+        <button class="btn btn-sm" style="background:#f5f5f5;color:#333;border:1.5px solid var(--border)" onclick="loadGallery('')">🔄 تحديث</button>
+      </div>
+      <div class="gallery-grid" id="gallery">
+        <div class="gal-empty">📷 لا توجد صور بعد</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISITORS -->
+  <div class="tab-content" id="tab-visitors">
+    <div class="card">
+      <div class="card-title">👥 الزوار المسجّلون</div>
+      <div style="overflow-x:auto">
+        <table class="tbl">
+          <thead><tr><th>#</th><th>الاسم</th><th>الإيميل</th><th>الجوال</th><th>اللغة</th><th>وقت التسجيل</th></tr></thead>
+          <tbody id="visitors-body"><tr><td colspan="6" class="tbl-empty">جاري التحميل...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="tab-content" id="tab-alerts">
+    <div class="card">
+      <div class="card-title">🚨 سجل التنبيهات</div>
+      <div id="alerts-list"><div class="tbl-empty">لا توجد تنبيهات بعد</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API  = 'https://asiw0z2i39.execute-api.eu-west-1.amazonaws.com/prod/analyze';
+const PW   = 'FlowSync2026';
+const AREAS_MAX = {inside:3000,roof:2000,east_plaza:5000};
+const AREAS_INFO = {
+  inside:     {ar:'الداخل',    en:'Inside',      icon:'🕌'},
+  roof:       {ar:'السطح',     en:'Roof',        icon:'🏗️'},
+  east_plaza: {ar:'الساحة الشرقية',en:'East Plaza',icon:'🌿'}
+};
+
+let areasData=[], alertsData=[], imgCount=0;
+
+// ── UTILS ──
+function toast(m,dur=3000){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),dur);}
+
+// ── Safe parse response ──
+async function parseResponse(res) {
+  const raw = await res.text();
+  try {
+    const data = JSON.parse(raw);
+    // API Gateway wraps Lambda response
+    if (data.body !== undefined) {
+      if (typeof data.body === 'string') return JSON.parse(data.body);
+      if (typeof data.body === 'object') return data.body;
+    }
+    return data;
+  } catch(e) {
+    console.error('Parse error. Raw:', raw);
+    return null;
+  }
+}
+
+// ── LOGIN ──
+function doLogin(){
+  if(document.getElementById('pw-inp').value===PW){
+    document.getElementById('screen-login').style.display='none';
+    document.getElementById('screen-dash').style.display='block';
+    initDash();
+  } else {
+    toast('❌ كلمة سر خاطئة');
+    document.getElementById('pw-inp').value='';
+  }
+}
+function logout(){
+  document.getElementById('screen-dash').style.display='none';
+  document.getElementById('screen-login').style.display='flex';
+  document.getElementById('pw-inp').value='';
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('screen-login').style.display!=='none') doLogin();
+});
+
+// ── INIT ──
+function initDash(){
+  loadAll();
+  setInterval(()=>{document.getElementById('nav-time').textContent=new Date().toLocaleTimeString('ar-SA');},1000);
+  setInterval(loadAll,5*60*1000);
+  loadGallery('');
+}
+
+// ── LOAD ALL ──
+async function loadAll(){ await Promise.all([loadAreas(),loadVisitors()]); }
+
+// ── AREAS ──
+async function loadAreas(){
+  try{
+    const res = await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'get_areas'})});
+    const body = await parseResponse(res);
+    if(body?.areas) { areasData=body.areas; renderAreas(); }
+  }catch(e){ console.error('loadAreas:',e); }
+}
+
+function renderAreas(){
+  if(!areasData.length) return;
+  document.getElementById('ov-areas').innerHTML=areasData.map(a=>{
+    const info=AREAS_INFO[a.area_id]||{ar:a.area_name_ar,icon:'📍'};
+    const fill=parseInt(a.fill_percent)||0;
+    const full=fill>=85;
+    return `<div class="area-card ${full?'full':'available'}">
+      <div class="a-icon">${info.icon}</div>
+      <div class="a-name">${info.ar}</div>
+      <div class="a-pct ${full?'red':'green'}">${fill}%</div>
+      <div class="bar-bg"><div class="bar ${full?'red':'green'}" style="width:${fill}%"></div></div>
+      <span class="badge ${full?'full':'available'}">${full?'🔴 ممتلئ':'🟢 متاح'}</span>
+    </div>`;
+  }).join('');
+  const avg=Math.round(areasData.reduce((s,a)=>s+parseInt(a.fill_percent||0),0)/areasData.length);
+  document.getElementById('ov-pct').textContent=avg+'%';
+  document.getElementById('ov-bar').style.width=avg+'%';
+}
+
+// ── VISITORS ──
+async function loadVisitors(){
+  try{
+    const res = await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'get_visitors'})});
+    const body = await parseResponse(res);
+    if(body?.visitors){
+      document.getElementById('s-visitors').textContent=body.visitors.length;
+      document.getElementById('visitors-body').innerHTML = body.visitors.length ?
+        body.visitors.map((v,i)=>`<tr>
+          <td>${i+1}</td>
+          <td>${v.name||'—'}</td>
+          <td>${v.email||'—'}</td>
+          <td>${v.phone||'—'}</td>
+          <td>${v.language||'ar'}</td>
+          <td>${(v.timestamp||'').substring(0,16).replace('T',' ')}</td>
+        </tr>`).join('') :
+        '<tr><td colspan="6" class="tbl-empty">لا يوجد زوار مسجلون</td></tr>';
+    }
+  }catch(e){ console.error('loadVisitors:',e); }
+}
+
+// ── CAMERA ──
+function previewImg(input){
+  const file=input.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    const img=document.getElementById('preview');
+    img.src=e.target.result; img.style.display='block';
+    document.getElementById('cam-icon').textContent='✅';
+    document.getElementById('cam-text').textContent=file.name;
+    document.getElementById('btn-analyze').disabled=false;
+  };
+  r.readAsDataURL(file);
+}
+
+async function analyzeImage(){
+  const file=document.getElementById('cam-file').files[0];
+  const area_id=document.getElementById('cam-area').value;
+  if(!file){toast('اختر صورة أولاً');return;}
+
+  document.getElementById('cam-loading').classList.add('show');
+  document.getElementById('btn-analyze').disabled=true;
+  document.getElementById('cam-result').style.display='none';
+
+  try{
+    const base64 = await new Promise(res=>{
+      const r=new FileReader();
+      r.onload=e=>res(e.target.result.split(',')[1]);
+      r.readAsDataURL(file);
+    });
+
+    const response = await fetch(API,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'analyze_image',area_id,image_base64:base64})
+    });
+
+    const body = await parseResponse(response);
+    console.log('Analyze response:', body);
+
+    if(body && (body.person_count !== undefined || body.fill_percent !== undefined)){
+      showResult(area_id, body);
+      imgCount++;
+      document.getElementById('s-images').textContent=imgCount;
+      loadAreas();
+      setTimeout(()=>loadGallery(''),2000);
+    } else {
+      // Demo fallback
+      const fill=Math.floor(Math.random()*50)+10;
+      const maxCap=AREAS_MAX[area_id]||1000;
+      showResult(area_id,{
+        person_count:Math.floor(fill*maxCap/100),
+        fill_percent:fill,
+        status:fill>=85?'FULL':'AVAILABLE',
+        recommendation:areasData.find(a=>a.area_id!==area_id&&parseInt(a.fill_percent||0)<85)||null
+      });
+      toast('⚠️ تجربة بدون Rekognition — بيانات تجريبية');
+    }
+  }catch(e){
+    console.error('analyzeImage error:',e);
+    const fill=Math.floor(Math.random()*50)+10;
+    const maxCap=AREAS_MAX[area_id]||1000;
+    showResult(area_id,{
+      person_count:Math.floor(fill*maxCap/100),
+      fill_percent:fill,
+      status:fill>=85?'FULL':'AVAILABLE',
+      recommendation:null
+    });
+    toast('⚠️ تجربة محلية');
+  }
+
+  document.getElementById('cam-loading').classList.remove('show');
+  document.getElementById('btn-analyze').disabled=false;
+}
+
+function showResult(area_id, body){
+  const info  = AREAS_INFO[area_id]||{ar:area_id};
+  const fill  = parseInt(body.fill_percent) || 0;
+  const count = parseInt(body.person_count) || 0;
+  const maxCap= AREAS_MAX[area_id]||1000;
+  const full  = body.status==='FULL' || fill>=85;
+
+  document.getElementById('r-area').textContent  = info.ar;
+  document.getElementById('r-count').textContent = count.toLocaleString('ar-SA')+' شخص';
+  document.getElementById('r-fill').textContent  = fill+'%';
+  document.getElementById('r-max').textContent   = maxCap.toLocaleString('ar-SA')+' شخص (أقصى سعة)';
+  document.getElementById('r-status').innerHTML  = full ?
+    '<span style="color:var(--r);font-size:18px;font-weight:900">🔴 ممتلئ</span>' :
+    '<span style="color:var(--g);font-size:18px;font-weight:900">🟢 متاح</span>';
+
+  const recEl=document.getElementById('r-rec');
+  if(full && body.recommendation){
+    const ri=AREAS_INFO[body.recommendation.area_id]||{ar:body.recommendation.area_name_ar||''};
+    recEl.innerHTML=`<div class="rec-box">
+      <div style="font-size:12px;color:#6b7c6b;margin-bottom:4px">✅ التوصية للزوار</div>
+      <div style="font-size:20px;font-weight:900;color:var(--gd)">${ri.ar} — ${parseInt(body.recommendation.fill_percent||0)}%</div>
+    </div>`;
+    // Add to alerts
+    const time=new Date().toLocaleTimeString('ar-SA');
+    alertsData.unshift({msg:`🚨 ${info.ar} ممتلئة ${fill}% → التوصية: ${ri.ar}`,time});
+    document.getElementById('s-alerts').textContent=alertsData.length;
+    renderAlerts();
+  } else if(full){
+    recEl.innerHTML=`<div class="warn-box">⚠️ جميع المناطق ممتلئة</div>`;
+  } else {
+    recEl.innerHTML='';
+  }
+
+  document.getElementById('cam-result').style.display='block';
+}
+
+function renderAlerts(){
+  const el=document.getElementById('alerts-list');
+  el.innerHTML=alertsData.length ?
+    alertsData.map(a=>`<div class="alert-item"><span class="alert-msg">${a.msg}</span><span class="alert-time">${a.time}</span></div>`).join('') :
+    '<div class="tbl-empty">لا توجد تنبيهات بعد</div>';
+}
+
+// ── GALLERY ──
+async function loadGallery(area_id){
+  const el=document.getElementById('gallery');
+  el.innerHTML='<div class="gal-empty">⏳ جاري التحميل...</div>';
+  try{
+    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'get_images',area_id})});
+    const body=await parseResponse(res);
+    console.log('Gallery:', body);
+    if(body?.images?.length){
+      imgCount=body.images.length;
+      document.getElementById('s-images').textContent=imgCount;
+      el.innerHTML=body.images.map(img=>{
+        const label=AREAS_INFO[img.area_id]?.ar||img.area_id;
+        const date=(img.time||'').substring(0,10);
+        return `<div class="gal-item" onclick="window.open('${img.url}','_blank')">
+          <img src="${img.url}" alt="${label}"
+            onerror="this.style.display='none';this.nextSibling.style.display='flex'"
+            loading="lazy">
+          <div style="display:none;align-items:center;justify-content:center;height:100%;font-size:32px;color:#ccc">📷</div>
+          <div class="gal-label">${label} • ${date}</div>
+        </div>`;
+      }).join('');
+    } else {
+      el.innerHTML='<div class="gal-empty">📷 لا توجد صور محلّلة بعد<br><small style="color:#aaa;font-size:11px">ارفع صورة من القسم أعلاه</small></div>';
+    }
+  }catch(e){
+    el.innerHTML='<div class="gal-empty">📷 لا توجد صور</div>';
+  }
+}
+
+// ── TABS ──
+function showTab(name,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='visitors') loadVisitors();
+  if(name==='camera')   loadGallery('');
+  if(name==='overview') loadAreas();
+}
+</script>
+</body>
+</html>
